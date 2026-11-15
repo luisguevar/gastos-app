@@ -125,17 +125,6 @@ export type ExpenseFilters = {
   paid?: boolean;
 };
 
-async function resolveTagExpenseIds(
-  supabase: SupabaseClient,
-  tagId: string
-): Promise<string[]> {
-  const { data } = await supabase
-    .from("expense_tags")
-    .select("expense_id")
-    .eq("tag_id", tagId);
-  return (data ?? []).map((r) => r.expense_id as string);
-}
-
 /** Resuelve los expense_ids para un conjunto de etiquetas. mode "any" = con
  * alguna (unión); "all" = con todas (intersección). Devuelve null si no hay
  * filtro de etiquetas. */
