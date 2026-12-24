@@ -85,7 +85,7 @@ export async function addExpense(
 
   revalidatePath("/gastos");
   revalidatePath("/dashboard");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
   return {};
 }
 
@@ -128,7 +128,7 @@ export async function updateExpense(
 
   revalidatePath("/gastos");
   revalidatePath("/dashboard");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
   return {};
 }
 
@@ -137,5 +137,5 @@ export async function deleteExpense(id: string) {
   await supabase.from("expenses").delete().eq("id", id);
   revalidatePath("/gastos");
   revalidatePath("/dashboard");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
 }

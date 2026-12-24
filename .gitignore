@@ -54,3 +54,5 @@ desktop.ini
 
 # carpeta de limpieza pendiente (archivos retirados a la espera de borrado)
 _to_delete/
+Claude outputs/
+PLAN-MIGRACION.md

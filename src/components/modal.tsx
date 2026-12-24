@@ -3,58 +3,48 @@
 import { useEffect } from "react";
 import { IconX } from "@tabler/icons-react";
 
-export function Modal({
+export function Iv2Modal({
   open,
   onClose,
   title,
+  subtitle,
   children,
-  overlayClassName = "bg-black/60",
-  contentClassName = "max-w-md rounded-[10px] p-6",
-  titleClassName = "font-display text-lg font-semibold text-ink",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   children: React.ReactNode;
-  overlayClassName?: string;
-  contentClassName?: string;
-  titleClassName?: string;
 }) {
   useEffect(() => {
     if (!open) return;
-    function onKey(e: KeyboardEvent) {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-    }
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-center justify-center px-4 py-8 ${overlayClassName}`}
-      onClick={onClose}
-    >
-      <div
-        className={`flex max-h-full w-full flex-col overflow-y-auto border border-line bg-card ${contentClassName}`}
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className={titleClassName}>{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="text-ink-muted hover:text-ink"
-          >
+    <div className="vlt-modal" style={{ display: "flex" }} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="vlt-modal-bg" onClick={onClose} />
+      <div className="vlt-modal-card">
+        <div className="vlt-modal-head">
+          <div>
+            <div className="vlt-modal-t">{title}</div>
+            {subtitle ? <div className="vlt-sub">{subtitle}</div> : null}
+          </div>
+          <button type="button" className="vlt-modal-x" onClick={onClose} aria-label="Cerrar">
             <IconX size={18} />
           </button>
         </div>
-        {children}
+        <div className="vlt-modal-body">{children}</div>
       </div>
     </div>
   );

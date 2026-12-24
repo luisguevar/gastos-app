@@ -49,8 +49,8 @@ async function writeBudget(
     if (error) return { error: "No se pudo guardar el reparto. Intenta de nuevo." };
   }
 
-  revalidatePath("/configuracion");
-  revalidatePath("/presupuestos");
+  revalidatePath("/settings");
+  revalidatePath("/budgets");
   revalidatePath("/dashboard");
   return {};
 }
@@ -74,6 +74,6 @@ export async function resetMonthBudget(month: string) {
   if (!user) redirect("/login");
   await supabase.from("budget_totals").delete().eq("user_id", user.id).eq("month", month);
   await supabase.from("budget_percents").delete().eq("user_id", user.id).eq("month", month);
-  revalidatePath("/presupuestos");
+  revalidatePath("/budgets");
   revalidatePath("/dashboard");
 }

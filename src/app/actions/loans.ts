@@ -95,7 +95,7 @@ export async function addLoan(
   }
 
   revalidatePath("/prestamos");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
   return {};
 }
 
@@ -143,7 +143,7 @@ export async function updateLoan(
   }
 
   revalidatePath("/prestamos");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
   return {};
 }
 
@@ -156,12 +156,12 @@ export async function setLoanPaid(id: string, paid: boolean) {
     .eq("id", id)
     .eq("is_loan", true);
   revalidatePath("/prestamos");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
 }
 
 export async function deleteLoan(id: string) {
   const supabase = await createClient();
   await supabase.from("expenses").delete().eq("id", id).eq("is_loan", true);
   revalidatePath("/prestamos");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
 }

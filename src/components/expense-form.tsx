@@ -3,45 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { addExpense, updateExpense, type ExpenseFormState } from "@/app/actions/expenses";
-import { TagMultiSelect } from "@/components/tag-multiselect";
-import { PaymentMethodPicker } from "@/components/payment-method-picker";
+import { CategoryChips, PaymentFields, TagChips } from "@/components/form-fields";
 import { todayInLima } from "@/lib/date";
-import { Spinner } from "@/components/loader";
+import { DateField } from "@/components/ui/date-field";
 import type { Category, PaymentAccount, PaymentType, Tag } from "@/lib/types";
 
 const initialState: ExpenseFormState = {};
-
-const fieldClass =
-  "rounded-[8px] border border-line bg-card px-3 py-2.5 text-base text-ink outline-none transition-colors focus:border-gold";
 
 function isAmountInvalid(value: string): boolean {
   const num = Number(value.replace(",", "."));
   return value.trim() === "" || !Number.isFinite(num) || num <= 0;
 }
 
-function SubmitButton({
-  label,
-  pendingLabel,
-  disabled,
-}: {
-  label: string;
-  pendingLabel: string;
-  disabled: boolean;
-}) {
+function SubmitButton({ label, disabled }: { label: string; disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <button
-      type="submit"
-      disabled={pending || disabled}
-      className="w-full rounded-[10px] bg-gold py-2.5 text-sm font-semibold uppercase tracking-[0.15em] text-gold-ink transition-colors hover:bg-gold-hover disabled:opacity-50"
-    >
-      {pending ? (
-        <span className="inline-flex items-center gap-2">
-          <Spinner className="h-4 w-4" /> {pendingLabel}
-        </span>
-      ) : (
-        label
-      )}
+    <button type="submit" className="vlt-submit" disabled={pending || disabled}>
+      {pending ? "Guardando…" : label}
     </button>
   );
 }
@@ -75,21 +53,17 @@ export function ExpenseForm({
   defaults?: ExpenseFormDefaults;
   onSuccess?: () => void;
 }) {
-  const action =
-    mode === "edit" && expenseId ? updateExpense.bind(null, expenseId) : addExpense;
+  const action = mode === "edit" && expenseId ? updateExpense.bind(null, expenseId) : addExpense;
   const [state, formAction] = useFormState(action, initialState);
   const formRef = useRef<HTMLFormElement>(null);
   const submittedRef = useRef(false);
 
-  const [amount, setAmount] = useState(
-    defaults?.amount !== undefined ? String(defaults.amount) : ""
-  );
+  const [amount, setAmount] = useState(defaults?.amount !== undefined ? String(defaults.amount) : "");
   const [amountTouched, setAmountTouched] = useState(false);
   const [clientError, setClientError] = useState<string | null>(null);
 
   const amountInvalid = isAmountInvalid(amount);
-  const amountErrorMessage =
-    amountTouched && amountInvalid ? "El monto debe ser mayor a cero." : null;
+  const amountErrorMessage = amountTouched && amountInvalid ? "El monto debe ser mayor a cero." : null;
 
   useEffect(() => {
     if (submittedRef.current && !state.error) {
@@ -98,25 +72,23 @@ export function ExpenseForm({
     }
   }, [state, onSuccess]);
 
-  const defaultTagIds =
-    defaults?.tagIds ?? tags.filter((t) => t.name === "Personal").map((t) => t.id);
+  const defaultTagIds = defaults?.tagIds ?? tags.filter((t) => t.name === "Personal").map((t) => t.id);
 
   return (
     <form
       ref={formRef}
+      className="vlt-form"
       action={(formData) => {
         setAmountTouched(true);
         if (isAmountInvalid(amount)) {
           setClientError("El monto debe ser mayor a cero.");
           return;
         }
-
         const expenseDate = String(formData.get("expense_date") ?? "");
         if (expenseDate > todayInLima()) {
           setClientError("La fecha no puede ser una fecha futura.");
           return;
         }
-
         setClientError(null);
         submittedRef.current = true;
         formAction(formData);
@@ -126,13 +98,11 @@ export function ExpenseForm({
           setAmountTouched(false);
         }
       }}
-      className="flex flex-col gap-4"
     >
-      <div className="grid grid-cols-2 gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs uppercase tracking-[0.15em] text-ink-muted">
-            Monto (S/)
-          </span>
+      <div className="vlt-xf-hero">
+        <span className="vlt-xf-hl">Monto</span>
+        <div className="vlt-xf-amt">
+          <span className="cur">S/</span>
           <input
             name="amount"
             type="number"
@@ -144,85 +114,39 @@ export function ExpenseForm({
             onChange={(e) => setAmount(e.target.value)}
             onBlur={() => setAmountTouched(true)}
             placeholder="0.00"
-            className={`${fieldClass} tabular`}
           />
-          {amountErrorMessage ? (
-            <span className="text-xs text-danger-ink" role="alert">
-              {amountErrorMessage}
-            </span>
-          ) : null}
-        </label>
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-xs uppercase tracking-[0.15em] text-ink-muted">
-            Fecha
-          </span>
-          <input
-            name="expense_date"
-            type="date"
-            required
-            defaultValue={defaults?.expenseDate ?? todayInLima()}
-            max={todayInLima()}
-            className={`${fieldClass} tabular`}
-          />
-        </label>
+        </div>
+        <DateField name="expense_date" defaultValue={defaults?.expenseDate ?? todayInLima()} max={todayInLima()} />
+        {amountErrorMessage ? <span className="vlt-ferr" style={{ display: "block", marginTop: 8 }}>{amountErrorMessage}</span> : null}
       </div>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs uppercase tracking-[0.15em] text-ink-muted">
-          Categoría
-        </span>
-        <select
-          name="category_id"
-          required
-          defaultValue={defaults?.categoryId ?? ""}
-          className={fieldClass}
-        >
-          <option value="" disabled>
-            Elige una categoría
-          </option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CategoryChips categories={categories} defaultId={defaults?.categoryId} />
 
-      <PaymentMethodPicker
+      <PaymentFields
         paymentTypes={paymentTypes}
         paymentAccounts={paymentAccounts}
-        defaultPaymentTypeId={defaults?.paymentTypeId}
-        defaultPaymentAccountId={defaults?.paymentAccountId}
+        defaultTypeId={defaults?.paymentTypeId}
+        defaultAccountId={defaults?.paymentAccountId}
       />
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs uppercase tracking-[0.15em] text-ink-muted">
-          Descripción (opcional)
-        </span>
+      <div className="vlt-fld">
+        <span className="vlt-flabel">Descripción (opcional)</span>
         <input
+          className="vlt-input"
           name="description"
           type="text"
           maxLength={140}
           defaultValue={defaults?.description ?? ""}
           placeholder="Ej. Almuerzo, pasaje, luz…"
-          className={fieldClass}
         />
-      </label>
+      </div>
 
-      <TagMultiSelect allTags={tags} defaultSelectedIds={defaultTagIds} />
+      <TagChips allTags={tags} defaultIds={defaultTagIds} />
 
-      {clientError ?? state.error ? (
-        <p className="text-sm text-danger-ink" role="alert">
-          {clientError ?? state.error}
-        </p>
-      ) : null}
-
-      <SubmitButton
-        label={mode === "edit" ? "Guardar cambios" : "Agregar gasto"}
-        pendingLabel={mode === "edit" ? "Guardando…" : "Guardando…"}
-        disabled={amountInvalid}
-      />
+      <div className="vlt-xf-footer">
+        {clientError ?? state.error ? <p className="vlt-ferr" style={{ margin: "0 0 8px" }}>{clientError ?? state.error}</p> : null}
+        <SubmitButton label={mode === "edit" ? "Guardar cambios" : "Agregar gasto"} disabled={amountInvalid} />
+      </div>
     </form>
   );
 }

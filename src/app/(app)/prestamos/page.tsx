@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function PrestamosRedirect() {
-  redirect("/consumos");
+export default function CuentasRedirect() {
+  redirect("/accounts");
 }

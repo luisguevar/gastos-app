@@ -11,11 +11,11 @@ export type CatalogActionState = {
 type CatalogTable = "categories" | "tags" | "payment_types" | "payment_accounts" | "people";
 
 function revalidateCatalogs() {
-  revalidatePath("/configuracion");
+  revalidatePath("/settings");
   revalidatePath("/gastos");
   revalidatePath("/dashboard");
   revalidatePath("/prestamos");
-  revalidatePath("/consumos");
+  revalidatePath("/expenses");
 }
 
 async function createCatalogItem(
@@ -214,7 +214,7 @@ export async function createTagInline(
     return { error: "No se pudo crear la etiqueta." };
   }
 
-  revalidatePath("/configuracion");
+  revalidatePath("/settings");
   return data;
 }
 
@@ -245,7 +245,7 @@ export async function createPersonInline(
     return { error: "No se pudo crear la persona." };
   }
 
-  revalidatePath("/configuracion");
+  revalidatePath("/settings");
   revalidatePath("/prestamos");
   return data;
 }
