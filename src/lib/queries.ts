@@ -327,3 +327,101 @@ export async function getCategorySpend(
   }
   return m;
 }
+
+
+export type RecurringPayment = {
+  id: string;
+  name: string;
+  amount: number;
+  dueDay: number | null;
+  active: boolean;
+  categoryId: string;
+  categoryName: string;
+  categoryIcon: string | null;
+  paymentTypeId: string | null;
+  paymentTypeName: string | null;
+  paymentAccountId: string | null;
+  paymentAccountName: string | null;
+  startMonth: string;
+  paid: { expenseId: string; amount: number; date: string } | null;
+  skipped: boolean;
+};
+
+export async function getRecurringPayments(
+  supabase: SupabaseClient,
+  monthFrom: string,
+  monthTo: string
+): Promise<RecurringPayment[]> {
+  // Un fijo solo aplica desde su mes de inicio hacia adelante.
+  const { data } = await supabase
+    .from("recurring_payments")
+    .select(
+      "id,name,amount,due_day,active,start_month,category_id,payment_type_id,payment_account_id,category:categories(name,icon),payment_type:payment_types(name),payment_account:payment_accounts(name)"
+    )
+    .eq("active", true)
+    .lte("start_month", monthFrom)
+    .order("due_day", { ascending: true, nullsFirst: false })
+    .order("name", { ascending: true });
+
+  type Raw = {
+    id: string;
+    name: string;
+    amount: number;
+    due_day: number | null;
+    active: boolean;
+    start_month: string | null;
+    category_id: string;
+    payment_type_id: string | null;
+    payment_account_id: string | null;
+    category: { name: string; icon: string | null } | null;
+    payment_type: { name: string } | null;
+    payment_account: { name: string } | null;
+  };
+
+  const list = ((data ?? []) as unknown as Raw[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    amount: Number(r.amount),
+    dueDay: r.due_day,
+    active: r.active,
+    startMonth: r.start_month ?? monthFrom,
+    categoryId: r.category_id,
+    categoryName: r.category?.name ?? "—",
+    categoryIcon: r.category?.icon ?? null,
+    paymentTypeId: r.payment_type_id,
+    paymentTypeName: r.payment_type?.name ?? null,
+    paymentAccountId: r.payment_account_id,
+    paymentAccountName: r.payment_account?.name ?? null,
+  }));
+
+  const ids = list.map((r) => r.id);
+  const paidMap = new Map<string, { expenseId: string; amount: number; date: string }>();
+  if (ids.length > 0) {
+    const { data: paidRows } = await supabase
+      .from("expenses")
+      .select("id,amount,expense_date,recurring_payment_id")
+      .in("recurring_payment_id", ids)
+      .gte("expense_date", monthFrom)
+      .lte("expense_date", monthTo)
+      .order("expense_date", { ascending: false });
+    for (const e of (paidRows ?? []) as { id: string; amount: number; expense_date: string; recurring_payment_id: string }[]) {
+      if (!paidMap.has(e.recurring_payment_id)) {
+        paidMap.set(e.recurring_payment_id, { expenseId: e.id, amount: Number(e.amount), date: e.expense_date });
+      }
+    }
+  }
+
+  const skipSet = new Set<string>();
+  if (ids.length > 0) {
+    const { data: skipRows } = await supabase
+      .from("recurring_skips")
+      .select("recurring_payment_id")
+      .eq("month", monthFrom)
+      .in("recurring_payment_id", ids);
+    for (const sRow of (skipRows ?? []) as { recurring_payment_id: string }[]) {
+      skipSet.add(sRow.recurring_payment_id);
+    }
+  }
+
+  return list.map((r) => ({ ...r, paid: paidMap.get(r.id) ?? null, skipped: skipSet.has(r.id) }));
+}

@@ -1,4 +1,4 @@
-import { IconShieldLock, IconHome, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout } from "@tabler/icons-react";
+import { IconShieldLock, IconHome, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat } from "@tabler/icons-react";
 import { Nunito } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories, getPaymentAccounts, getPaymentTypes, getPeople, getTags } from "@/lib/queries";
@@ -13,12 +13,13 @@ const nunito = Nunito({
   variable: "--font-nunito",
 });
 
-export type NavKey = "inicio" | "consumos" | "cuentas" | "creditos" | "presupuestos" | "etiquetas" | "ajustes";
+export type NavKey = "inicio" | "consumos" | "cuentas" | "fijos" | "creditos" | "presupuestos" | "etiquetas" | "ajustes";
 
 const RAIL: { key: NavKey; href: string; label: string; Icon: typeof IconHome; disabled?: boolean }[] = [
   { key: "inicio", href: "/home", label: "Inicio", Icon: IconHome },
   { key: "consumos", href: "/expenses", label: "Consumos", Icon: IconReceipt2 },
   { key: "cuentas", href: "/accounts", label: "Cuentas", Icon: IconUsers },
+  { key: "fijos", href: "/recurring", label: "Fijos", Icon: IconCalendarRepeat },
   { key: "creditos", href: "#", label: "Créditos", Icon: IconCreditCard, disabled: true },
   { key: "presupuestos", href: "/budgets", label: "Presup.", Icon: IconPigMoney },
   { key: "etiquetas", href: "/tags", label: "Etiquetas", Icon: IconTag },

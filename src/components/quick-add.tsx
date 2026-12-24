@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconHome, IconPlus, IconDots, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout } from "@tabler/icons-react";
+import { IconHome, IconPlus, IconDots, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat } from "@tabler/icons-react";
 import { Iv2Modal } from "@/components/modal";
 import { ExpenseForm } from "@/components/expense-form";
 import { LoanForm } from "@/components/loan-form";
@@ -57,6 +57,7 @@ export function QuickNav({
           <div className="vlt-mnav-pop">
             <a href="/expenses"><IconReceipt2 size={20} stroke={1.75} /><span>Consumos</span></a>
             <a href="/accounts"><IconUsers size={20} stroke={1.75} /><span>Cuentas</span></a>
+            <a href="/recurring"><IconCalendarRepeat size={20} stroke={1.75} /><span>Fijos</span></a>
             <a className="dis"><IconCreditCard size={20} stroke={1.75} /><span>Créditos</span><span className="pronto">Pronto</span></a>
             <a href="/budgets"><IconPigMoney size={20} stroke={1.75} /><span>Presupuestos</span></a>
             <a href="/tags"><IconTag size={20} stroke={1.75} /><span>Etiquetas</span></a>

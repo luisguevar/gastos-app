@@ -290,6 +290,30 @@ export function DashboardBody({ initial, modal }: { initial: DashboardData; moda
         <label className="vlt-vermas" htmlFor="consumos-modal">Ver más</label>
       </section>
 
+      {/* pagos fijos del mes (solo personal) */}
+      {d.tipo === "personal" && d.recurring.count > 0 && (
+      <section className="vlt-card vlt-rec-card vlt-resumen">
+        <div className="vlt-h4">Pagos fijos<a className="vlt-see" href="/recurring">Ver todos</a></div>
+        <div className="vlt-sub">{d.recurring.paidCount} de {d.recurring.count} pagados · {formatCurrency(d.recurring.comprometido)}</div>
+        {d.recurring.pendientes.length > 0 ? (
+          <div style={{ marginTop: "8px" }}>
+            {d.recurring.pendientes.map((p) => {
+              const Icon = iconByKey(p.icon);
+              return (
+                <div className="vlt-mv" key={p.id}>
+                  <div className="vlt-ci"><Icon size={18} stroke={1.9} /></div>
+                  <div className="vlt-t"><b>{p.name}</b><small>{p.dueDay != null ? `vence el ${p.dueDay}` : "sin fecha"}</small></div>
+                  <div className="vlt-m tnum">{formatCurrency(p.amount)}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="vlt-empty" style={{ padding: "14px 0" }}>Todo pagado este mes.</div>
+        )}
+      </section>
+      )}
+
       {/* modal: gasto por categoría */}
       <input type="checkbox" id="category-modal" className="vlt-mtoggle" />
       <div className="vlt-modal vlt-category-modal" role="dialog" aria-modal="true" aria-label="Gasto por categoría">

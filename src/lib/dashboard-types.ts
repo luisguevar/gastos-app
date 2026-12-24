@@ -31,6 +31,13 @@ export type DashboardData = {
   pctUsed: number;
   budgetRowsAll: BudgetRow[];
   budgetMonth: string;
+  recurring: {
+    comprometido: number;
+    pagadoTotal: number;
+    count: number;
+    paidCount: number;
+    pendientes: { id: string; name: string; amount: number; dueDay: number | null; icon: string | null }[];
+  };
   year: number;
   mesIdx: number;
   byMonth: number[];

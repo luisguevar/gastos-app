@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCategories, getExpenses, getExpensesPage, getMonthBudget } from "@/lib/queries";
+import { getCategories, getExpenses, getExpensesPage, getMonthBudget, getRecurringPayments } from "@/lib/queries";
 import {
   currentYearInLima,
   dayOfMonth,
@@ -91,7 +91,7 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
 
   const tipoFilter = { isLoan: tipo === "cuentas" };
 
-  const [rangeRows, prevMonthAll, yearAll, activeCategories, listed, monthBudget, pendingLoans] =
+  const [rangeRows, prevMonthAll, yearAll, activeCategories, listed, monthBudget, pendingLoans, recurringItems] =
     await Promise.all([
       getExpenses(supabase, { dateFrom: from, dateTo: to }),
       getExpenses(supabase, { dateFrom: prevFrom, dateTo: prevTo }),
@@ -100,6 +100,7 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
       getExpensesPage(supabase, { limit: PAGE_SIZE, offset: 0, dateFrom: from, dateTo: to, ...tipoFilter }),
       getMonthBudget(supabase, monthFrom),
       getExpenses(supabase, { isLoan: true, paid: false }),
+      getRecurringPayments(supabase, monthFrom, monthEnd(0)),
     ]);
 
   const heroTotal = sum(rangeRows, isType);
@@ -197,11 +198,24 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
     .map(([id, v]) => ({ id, ...v }))
     .sort((a, b) => b.total - a.total);
 
+  const recPendientes = recurringItems.filter((r) => !r.paid && !r.skipped);
+  const recurring = {
+    comprometido: recurringItems.reduce((su, r) => su + (r.paid ? r.paid.amount : (r.skipped ? 0 : r.amount)), 0),
+    pagadoTotal: recurringItems.reduce((su, r) => su + (r.paid?.amount ?? 0), 0),
+    count: recurringItems.length,
+    paidCount: recurringItems.length - recPendientes.length,
+    pendientes: recPendientes
+      .slice()
+      .sort((a, b) => (a.dueDay ?? 99) - (b.dueDay ?? 99))
+      .slice(0, 4)
+      .map((r) => ({ id: r.id, name: r.name, amount: r.amount, dueDay: r.dueDay, icon: r.categoryIcon })),
+  };
+
   return {
     tipo, rango, desde, hasta, today, chipLabel, conceptLabel,
     heroLabel, heroTotal, deltaTotal, metaTotal,
     donaItems, donaTotal,
-    budgetTotal, monthPersonalSpend, pctUsed, budgetRowsAll, budgetMonth: monthFrom,
+    budgetTotal, monthPersonalSpend, pctUsed, budgetRowsAll, budgetMonth: monthFrom, recurring,
     year, mesIdx, byMonth, maxMonth,
     payTop, payTotal, payMax,
     estPend, estPaid, estTotal, estMax,

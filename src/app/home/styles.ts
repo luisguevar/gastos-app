@@ -308,6 +308,7 @@ export const styles = `
   .vlt-list-card{grid-area:list}
   .vlt-pay-card{grid-area:pay}
   .vlt-note{grid-area:note}
+  .vlt-rec-card{grid-area:note}
   .vlt-big{font-size:40px}
   .vlt-fab{right:28px;bottom:28px;width:60px;height:60px}
 }
@@ -653,6 +654,7 @@ select.vlt-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgrou
 .vlt-xpill{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:5px 11px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;flex:0 0 auto}
 .vlt-xpill.pend{background:#fde8e8;color:#dc2626}
 .vlt-xpill.paid{background:#eaf6ef;color:#16a34a}
+.vlt-xpill.skip{background:var(--vlt-surface-2);color:var(--vlt-muted)}
 .vlt-xpill:disabled{opacity:.6;cursor:default}
 .vlt-xamt{font-size:15px;font-weight:900;color:var(--vlt-ink);font-variant-numeric:tabular-nums;flex:0 0 auto}
 .vlt-xright{display:flex;align-items:center;gap:10px;flex:0 0 auto}
@@ -683,7 +685,7 @@ select.vlt-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgrou
 /* ===== rediseño forms gasto/cuenta ===== */
 .vlt-xf-hero{background:var(--vlt-surface-2);border-radius:18px;padding:18px 16px 16px;text-align:center}
 .vlt-xf-hl{font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--vlt-faint);display:block;margin-bottom:6px}
-.vlt-xf-amt{display:inline-flex;align-items:baseline;gap:8px}
+.vlt-xf-amt{display:flex;justify-content:center;align-items:baseline;gap:8px}
 .vlt-xf-amt .cur{font-size:22px;font-weight:800;color:#9fb0cc}
 .vlt-xf-amt input{border:0;background:transparent;font:inherit;font-weight:900;font-size:44px;line-height:1.05;color:var(--vlt-ink);width:min(230px,56vw);text-align:center;letter-spacing:-.02em;font-variant-numeric:tabular-nums;outline:none}
 .vlt-xf-amt input::placeholder{color:#c3cfe3}
@@ -755,5 +757,17 @@ select.vlt-input{appearance:none;-webkit-appearance:none;cursor:pointer;backgrou
 .vlt-budnav button:disabled{opacity:.4;cursor:default}
 .vlt-budnav span{font-size:14.5px;font-weight:900;color:var(--vlt-ink);min-width:150px;text-align:center;text-transform:capitalize}
 .vlt-budsub{text-align:center;font-size:12.5px;font-weight:700;color:var(--vlt-muted);margin:0 0 14px}
+
+
+/* ===== pagos fijos (recurrentes) ===== */
+.vlt-rec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.vlt-rec-add{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:12px;padding:11px 16px;background:var(--vlt-primary);color:#fff;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px -8px rgba(47,107,255,.6)}
+.vlt-rec-group{font-size:13px;font-weight:900;color:var(--vlt-ink);margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+.vlt-rec-group small{color:var(--vlt-faint);font-weight:800}
+.vlt-rec-due{font-weight:800}
+.vlt-rec-due.over{color:#dc2626}
+.vlt-rec-pay{border:0;border-radius:11px;padding:9px 15px;background:linear-gradient(135deg,var(--vlt-g1),var(--vlt-g2));color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.vlt-rec-pay:disabled{opacity:.6;cursor:default}
+.vlt-rec-undo{border:0;background:none;color:var(--vlt-faint);font:inherit;font-size:11px;font-weight:800;cursor:pointer;text-decoration:underline;white-space:nowrap}
 
 `;
