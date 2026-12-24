@@ -9,7 +9,7 @@ import {
   IconBell,
   IconX,
 } from "@tabler/icons-react";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatUsd } from "@/lib/format";
 import { iconByKey } from "@/lib/category-icons";
 import { iconForPaymentType } from "@/lib/payment-icons";
 import { money0 } from "@/app/home/filter-ui";
@@ -109,10 +109,20 @@ export function DashboardBody({ initial, modal }: { initial: DashboardData; moda
               <PeriodoMenu rango={d.rango} tipo={d.tipo} desde={d.desde} hasta={d.hasta} today={d.today} onPick={onPick} />
             </details>
             <details className="vlt-belldd">
-              <summary className="vlt-bell"><IconBell size={18} stroke={1.75} /></summary>
+              <summary className="vlt-bell" aria-label={d.pendingImports > 0 ? `Notificaciones: ${d.pendingImports} por confirmar` : "Notificaciones"}>
+                <IconBell size={18} stroke={1.75} />
+                {d.pendingImports > 0 ? <span className="vlt-xbadge vlt-xbellbadge">{d.pendingImports}</span> : null}
+              </summary>
               <div className="vlt-bellpop">
                 <div className="t">Notificaciones</div>
-                <p>No tienes notificaciones. <b>Próximamente.</b></p>
+                {d.pendingImports > 0 ? (
+                  <>
+                    <p>Detectamos {d.pendingImports} {d.pendingImports === 1 ? "gasto" : "gastos"} en tu correo.</p>
+                    <a className="vlt-btn vlt-btn-pri vlt-xbellgo" href="/inbox">Revisar y confirmar</a>
+                  </>
+                ) : (
+                  <p>Estás al día. No hay gastos por confirmar.</p>
+                )}
               </div>
             </details>
           </div>
@@ -134,9 +144,15 @@ export function DashboardBody({ initial, modal }: { initial: DashboardData; moda
 
           <article className="vlt-hero alt">
             <div className="vlt-lab">Consumo en dólares</div>
-            <div className="vlt-big" style={{ fontSize: "24px" }}>Próximamente</div>
-            <div className="vlt-meta">Pronto podrás registrar en US$</div>
-            <div className="vlt-foot"><span className="vlt-pill">Habilitar</span></div>
+            <div className="vlt-big tnum">{formatUsd(d.usd.total)}</div>
+            <div className="vlt-meta">
+              {d.usd.count > 0 ? (
+                <>
+                  <span className="vlt-pill">{d.usd.count} {d.usd.count === 1 ? "consumo" : "consumos"}</span>
+                  {formatCurrency(d.usd.soles)} incluidos en el total
+                </>
+              ) : "Sin consumos en dólares en este periodo"}
+            </div>
           </article>
         </div>
         <div className="vlt-dots"><i className="on" /><i /></div>

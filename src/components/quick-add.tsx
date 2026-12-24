@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconHome, IconPlus, IconDots, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat } from "@tabler/icons-react";
+import { IconHome, IconPlus, IconDots, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat, IconInbox } from "@tabler/icons-react";
 import { Iv2Modal } from "@/components/modal";
 import { ExpenseForm } from "@/components/expense-form";
 import { LoanForm } from "@/components/loan-form";
@@ -17,6 +17,7 @@ export function QuickNav({
   paymentAccounts,
   tags,
   people,
+  pendingImports,
 }: {
   active: NavKey;
   categories: Category[];
@@ -24,6 +25,7 @@ export function QuickNav({
   paymentAccounts: PaymentAccount[];
   tags: Tag[];
   people: Person[];
+  pendingImports: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -52,9 +54,11 @@ export function QuickNav({
         <details className="vlt-mnav-more">
           <summary className="vlt-mnav-item">
             <IconDots size={22} stroke={1.75} />
+            {pendingImports > 0 ? <span className="vlt-xbadge vlt-xnavbadge">{pendingImports}</span> : null}
             <span>Más</span>
           </summary>
           <div className="vlt-mnav-pop">
+            <a href="/inbox"><IconInbox size={20} stroke={1.75} /><span>Por confirmar</span>{pendingImports > 0 ? <span className="vlt-xbadge">{pendingImports}</span> : null}</a>
             <a href="/expenses"><IconReceipt2 size={20} stroke={1.75} /><span>Consumos</span></a>
             <a href="/accounts"><IconUsers size={20} stroke={1.75} /><span>Cuentas</span></a>
             <a href="/recurring"><IconCalendarRepeat size={20} stroke={1.75} /><span>Fijos</span></a>

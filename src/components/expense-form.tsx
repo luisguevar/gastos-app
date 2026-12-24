@@ -5,15 +5,11 @@ import { useFormState, useFormStatus } from "react-dom";
 import { addExpense, updateExpense, type ExpenseFormState } from "@/app/actions/expenses";
 import { CategoryChips, PaymentFields, TagChips } from "@/components/form-fields";
 import { todayInLima } from "@/lib/date";
-import { DateField } from "@/components/ui/date-field";
+import { MoneyHero, useMoney } from "@/components/money-hero";
+import type { Currency } from "@/lib/money";
 import type { Category, PaymentAccount, PaymentType, Tag } from "@/lib/types";
 
 const initialState: ExpenseFormState = {};
-
-function isAmountInvalid(value: string): boolean {
-  const num = Number(value.replace(",", "."));
-  return value.trim() === "" || !Number.isFinite(num) || num <= 0;
-}
 
 function SubmitButton({ label, disabled }: { label: string; disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -25,7 +21,9 @@ function SubmitButton({ label, disabled }: { label: string; disabled: boolean })
 }
 
 export type ExpenseFormDefaults = {
-  amount: number;
+  amount: number | null;
+  currency: Currency;
+  exchangeRate: number | null;
   categoryId: string;
   paymentTypeId: string;
   paymentAccountId: string | null;
@@ -42,6 +40,8 @@ export function ExpenseForm({
   paymentAccounts,
   tags,
   defaults,
+  importId,
+  recurringPaymentId,
   onSuccess,
 }: {
   mode: "create" | "edit";
@@ -51,6 +51,8 @@ export function ExpenseForm({
   paymentAccounts: PaymentAccount[];
   tags: Tag[];
   defaults?: ExpenseFormDefaults;
+  importId?: string;
+  recurringPaymentId?: string | null;
   onSuccess?: () => void;
 }) {
   const action = mode === "edit" && expenseId ? updateExpense.bind(null, expenseId) : addExpense;
@@ -58,12 +60,8 @@ export function ExpenseForm({
   const formRef = useRef<HTMLFormElement>(null);
   const submittedRef = useRef(false);
 
-  const [amount, setAmount] = useState(defaults?.amount !== undefined ? String(defaults.amount) : "");
-  const [amountTouched, setAmountTouched] = useState(false);
+  const money = useMoney(defaults, defaults?.expenseDate ?? todayInLima());
   const [clientError, setClientError] = useState<string | null>(null);
-
-  const amountInvalid = isAmountInvalid(amount);
-  const amountErrorMessage = amountTouched && amountInvalid ? "El monto debe ser mayor a cero." : null;
 
   useEffect(() => {
     if (submittedRef.current && !state.error) {
@@ -79,9 +77,8 @@ export function ExpenseForm({
       ref={formRef}
       className="vlt-form"
       action={(formData) => {
-        setAmountTouched(true);
-        if (isAmountInvalid(amount)) {
-          setClientError("El monto debe ser mayor a cero.");
+        if (money.error) {
+          setClientError(money.error);
           return;
         }
         const expenseDate = String(formData.get("expense_date") ?? "");
@@ -92,33 +89,15 @@ export function ExpenseForm({
         setClientError(null);
         submittedRef.current = true;
         formAction(formData);
-        if (mode === "create") {
+        if (mode === "create" && !importId) {
           formRef.current?.reset();
-          setAmount("");
-          setAmountTouched(false);
+          money.reset();
         }
       }}
     >
-      <div className="vlt-xf-hero">
-        <span className="vlt-xf-hl">Monto</span>
-        <div className="vlt-xf-amt">
-          <span className="cur">S/</span>
-          <input
-            name="amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => setAmountTouched(true)}
-            placeholder="0.00"
-          />
-        </div>
-        <DateField name="expense_date" defaultValue={defaults?.expenseDate ?? todayInLima()} max={todayInLima()} />
-        {amountErrorMessage ? <span className="vlt-ferr" style={{ display: "block", marginTop: 8 }}>{amountErrorMessage}</span> : null}
-      </div>
+      {importId ? <input type="hidden" name="import_id" value={importId} /> : null}
+      {recurringPaymentId ? <input type="hidden" name="recurring_payment_id" value={recurringPaymentId} /> : null}
+      <MoneyHero money={money} />
 
       <CategoryChips categories={categories} defaultId={defaults?.categoryId} />
 
@@ -145,7 +124,7 @@ export function ExpenseForm({
 
       <div className="vlt-xf-footer">
         {clientError ?? state.error ? <p className="vlt-ferr" style={{ margin: "0 0 8px" }}>{clientError ?? state.error}</p> : null}
-        <SubmitButton label={mode === "edit" ? "Guardar cambios" : "Agregar gasto"} disabled={amountInvalid} />
+        <SubmitButton label={mode === "edit" ? "Guardar cambios" : "Agregar gasto"} disabled={money.amountInvalid} />
       </div>
     </form>
   );

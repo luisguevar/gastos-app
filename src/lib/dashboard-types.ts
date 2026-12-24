@@ -1,4 +1,5 @@
 import type { ExpenseRow } from "@/lib/types";
+import type { Currency } from "@/lib/money";
 
 export const PAGE_SIZE = 6;
 export const CUENTAS_PAGE = 4;
@@ -22,6 +23,7 @@ export type DashboardData = {
   conceptLabel: string;
   heroLabel: string;
   heroTotal: number;
+  usd: { total: number; soles: number; count: number };
   deltaTotal: number | null;
   metaTotal: string;
   donaItems: DonaItem[];
@@ -54,12 +56,13 @@ export type DashboardData = {
   allDebtors: Debtor[];
   from: string;
   to: string;
+  pendingImports: number;
   listed: { expenses: ExpenseRow[]; total: number };
 };
 
 export type ModalData = {
   explorerRows: { categoryId: string; categoryName: string; amount: number; isLoan: boolean; paymentTypeId: string | null; tagIds: string[]; date: string }[];
-  consumoRows: { id: string; description: string; categoryName: string; categoryIcon: string | null; amount: number; isLoan: boolean; personName: string | null; paymentTypeId: string | null; tagIds: string[]; date: string }[];
+  consumoRows: { id: string; description: string; categoryName: string; categoryIcon: string | null; amount: number; currency: Currency; originalAmount: number | null; isLoan: boolean; personName: string | null; paymentTypeId: string | null; tagIds: string[]; date: string }[];
   accountRows: { personId: string; personName: string; amount: number; paid: boolean; date: string }[];
   accountPersons: Opt[];
   explorerPaymentTypes: Opt[];

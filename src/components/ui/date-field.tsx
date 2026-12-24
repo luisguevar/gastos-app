@@ -17,7 +17,7 @@ function pretty(d: string): string {
   return `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 }
 
-export function DateField({ name, defaultValue, max }: { name: string; defaultValue: string; max?: string }) {
+export function DateField({ name, defaultValue, max, onChange }: { name: string; defaultValue: string; max?: string; onChange?: (date: string) => void }) {
   const [value, setValue] = useState(defaultValue);
   const [view, setView] = useState({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) - 1 });
   const ddRef = useRef<HTMLDetailsElement>(null);
@@ -36,6 +36,7 @@ export function DateField({ name, defaultValue, max }: { name: string; defaultVa
     const date = ymd(view.y, view.m, d);
     if (max && date > max) return;
     setValue(date);
+    onChange?.(date);
     if (ddRef.current) ddRef.current.open = false;
   }
 

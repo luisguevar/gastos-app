@@ -4,14 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { todayInLima } from "@/lib/date";
+import { moneyFromForm } from "@/lib/money";
+import { claimImport, finishImport, releaseImport } from "@/lib/import-status";
 
 export type LoanFormState = {
   error?: string;
 };
 
 function parseLoanForm(formData: FormData) {
-  const amountRaw = String(formData.get("amount") ?? "").replace(",", ".");
-  const amount = Number(amountRaw);
+  const money = moneyFromForm(formData);
   const categoryId = String(formData.get("category_id") ?? "");
   const paymentTypeId = String(formData.get("payment_type_id") ?? "");
   const paymentAccountId = String(formData.get("payment_account_id") ?? "") || null;
@@ -21,9 +22,7 @@ function parseLoanForm(formData: FormData) {
   const personId = String(formData.get("loan_person_id") ?? "");
   const paid = formData.get("loan_paid") === "on" || formData.get("loan_paid") === "true";
 
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return { error: "El monto debe ser mayor a cero." } as const;
-  }
+  if ("error" in money) return money;
   if (!categoryId) {
     return { error: "Selecciona una categoría." } as const;
   }
@@ -41,7 +40,7 @@ function parseLoanForm(formData: FormData) {
   }
 
   return {
-    amount,
+    money,
     categoryId,
     paymentTypeId,
     paymentAccountId,
@@ -66,11 +65,16 @@ export async function addLoan(
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const importId = String(formData.get("import_id") ?? "");
+  if (importId && !(await claimImport(supabase, importId))) {
+    return { error: "Este gasto ya fue confirmado o descartado." };
+  }
+
   const { data: loan, error } = await supabase
     .from("expenses")
     .insert({
       user_id: user.id,
-      amount: parsed.amount,
+      ...parsed.money,
       category_id: parsed.categoryId,
       payment_type_id: parsed.paymentTypeId,
       payment_account_id: parsed.paymentAccountId,
@@ -85,7 +89,17 @@ export async function addLoan(
     .single();
 
   if (error || !loan) {
+    if (importId) await releaseImport(supabase, importId);
     return { error: "No se pudo guardar el préstamo. Intenta de nuevo." };
+  }
+
+  if (importId) {
+    await finishImport(supabase, importId, loan.id, {
+      categoryId: parsed.categoryId,
+      paymentTypeId: parsed.paymentTypeId,
+      paymentAccountId: parsed.paymentAccountId,
+    });
+    revalidatePath("/inbox");
   }
 
   if (parsed.tagIds.length > 0) {
@@ -96,6 +110,7 @@ export async function addLoan(
 
   revalidatePath("/prestamos");
   revalidatePath("/expenses");
+  revalidatePath("/home");
   return {};
 }
 
@@ -116,7 +131,7 @@ export async function updateLoan(
   const { error } = await supabase
     .from("expenses")
     .update({
-      amount: parsed.amount,
+      ...parsed.money,
       category_id: parsed.categoryId,
       payment_type_id: parsed.paymentTypeId,
       payment_account_id: parsed.paymentAccountId,
@@ -144,6 +159,7 @@ export async function updateLoan(
 
   revalidatePath("/prestamos");
   revalidatePath("/expenses");
+  revalidatePath("/home");
   return {};
 }
 
@@ -157,6 +173,7 @@ export async function setLoanPaid(id: string, paid: boolean) {
     .eq("is_loan", true);
   revalidatePath("/prestamos");
   revalidatePath("/expenses");
+  revalidatePath("/home");
 }
 
 export async function deleteLoan(id: string) {
@@ -164,4 +181,5 @@ export async function deleteLoan(id: string) {
   await supabase.from("expenses").delete().eq("id", id).eq("is_loan", true);
   revalidatePath("/prestamos");
   revalidatePath("/expenses");
+  revalidatePath("/home");
 }

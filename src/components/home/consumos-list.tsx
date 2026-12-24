@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { IconChevronLeft, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { queryExpensesList } from "@/app/actions/expenses-query";
 import { iconByKey } from "@/lib/category-icons";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { ExpenseAmount } from "@/components/expense-amount";
 import type { ExpenseRow } from "@/lib/types";
 import type { ExpenseFilters } from "@/lib/queries";
 
@@ -91,7 +92,7 @@ export function HomeConsumosList({
                   {e.is_loan && e.loan_person_name ? ` · ${e.loan_person_name}` : ""}
                 </small>
               </div>
-              <div className="vlt-m tnum">{formatCurrency(e.amount)}</div>
+              <div className="vlt-m tnum"><ExpenseAmount amount={e.amount} currency={e.currency} originalAmount={e.original_amount} /></div>
             </div>
           );
         })}

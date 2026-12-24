@@ -9,11 +9,13 @@ export function NameEditor({
   name,
   activa,
   renameAction,
+  emptyLabel,
 }: {
   id: string;
   name: string;
   activa: boolean;
   renameAction: (id: string, name: string) => Promise<CatalogActionState>;
+  emptyLabel?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
@@ -45,8 +47,8 @@ export function NameEditor({
 
   return (
     <span className="vlt-mname">
-      <span className={`nm${activa ? "" : " off"}`}>{name}</span>
-      <button type="button" className="vlt-iconic" onClick={() => { setValue(name); setError(null); setEditing(true); }} aria-label={`Editar ${name}`}>
+      <span className={`nm${activa ? "" : " off"}`}>{name || emptyLabel}</span>
+      <button type="button" className="vlt-iconic" onClick={() => { setValue(name); setError(null); setEditing(true); }} aria-label={`Editar ${name || emptyLabel}`}>
         <IconPencil size={14} />
       </button>
     </span>

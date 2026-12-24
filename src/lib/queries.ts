@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Category, PaymentAccount, PaymentType, Person, Tag, ExpenseRow } from "@/lib/types";
+import type { Category, PaymentAccount, PaymentType, Person, Tag, ExpenseRow, PendingImport } from "@/lib/types";
+import type { Currency } from "@/lib/money";
 
 type Options = { activeOnly?: boolean };
 
@@ -48,7 +49,7 @@ export async function getPaymentAccounts(
 ): Promise<PaymentAccount[]> {
   let query = supabase
     .from("payment_accounts")
-    .select("id,name,activa,payment_type_id")
+    .select("id,name,activa,payment_type_id,last4")
     .order("created_at", { ascending: true });
   if (activeOnly) query = query.eq("activa", true);
   const { data } = await query;
@@ -58,6 +59,9 @@ export async function getPaymentAccounts(
 const EXPENSE_SELECT = `
   id,
   amount,
+  currency,
+  original_amount,
+  exchange_rate,
   description,
   expense_date,
   is_loan,
@@ -73,6 +77,9 @@ const EXPENSE_SELECT = `
 type RawExpenseRow = {
   id: string;
   amount: number;
+  currency: Currency;
+  original_amount: number | null;
+  exchange_rate: number | null;
   description: string | null;
   expense_date: string;
   is_loan: boolean;
@@ -89,6 +96,9 @@ function mapExpenseRow(raw: RawExpenseRow): ExpenseRow {
   return {
     id: raw.id,
     amount: Number(raw.amount),
+    currency: raw.currency,
+    original_amount: raw.original_amount === null ? null : Number(raw.original_amount),
+    exchange_rate: raw.exchange_rate === null ? null : Number(raw.exchange_rate),
     description: raw.description,
     expense_date: raw.expense_date,
     category_id: raw.category?.id ?? "",
@@ -424,4 +434,90 @@ export async function getRecurringPayments(
   }
 
   return list.map((r) => ({ ...r, paid: paidMap.get(r.id) ?? null, skipped: skipSet.has(r.id) }));
+}
+
+
+export async function getPendingImportsCount(supabase: SupabaseClient): Promise<number> {
+  const { count } = await supabase
+    .from("email_imports")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+  return count ?? 0;
+}
+
+function shiftDay(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function getPendingImports(supabase: SupabaseClient): Promise<PendingImport[]> {
+  const { data } = await supabase
+    .from("email_imports")
+    .select(
+      "id,kind,title,currency,amount,exchange_rate,occurred_on,occurred_time,card_last4,category_id,payment_type_id,payment_account_id,recurring_payment_id,needs_review,recurring:recurring_payments(name)"
+    )
+    .eq("status", "pending")
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  type Raw = Omit<PendingImport, "recurring_name" | "recurring_paid" | "duplicate_of"> & {
+    recurring: { name: string } | null;
+  };
+  const rows = (data ?? []) as unknown as Raw[];
+  if (rows.length === 0) return [];
+
+  const dates = rows.map((r) => r.occurred_on).sort();
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const { data: near } = await supabase
+    .from("expenses")
+    .select("amount,original_amount,currency,description,expense_date,recurring_payment_id")
+    .gte("expense_date", shiftDay(`${first.slice(0, 7)}-01`, -1))
+    .lte("expense_date", shiftDay(last, 31));
+  const existing = (near ?? []) as {
+    amount: number;
+    original_amount: number | null;
+    currency: Currency;
+    description: string | null;
+    expense_date: string;
+    recurring_payment_id: string | null;
+  }[];
+
+  const isNear = (a: string, b: string) => a >= shiftDay(b, -1) && a <= shiftDay(b, 1);
+
+  return rows.map(({ recurring, ...r }, i) => {
+    const amount = r.amount === null ? null : Number(r.amount);
+    const match =
+      amount === null
+        ? undefined
+        : existing.find(
+            (e) =>
+              e.currency === r.currency &&
+              Number(e.currency === "USD" ? e.original_amount : e.amount) === amount &&
+              isNear(e.expense_date, r.occurred_on)
+          );
+    const twin =
+      amount === null
+        ? undefined
+        : rows.find(
+            (o, j) =>
+              j !== i && o.currency === r.currency && Number(o.amount) === amount && isNear(o.occurred_on, r.occurred_on)
+          );
+    return {
+      ...r,
+      amount,
+      exchange_rate: r.exchange_rate === null ? null : Number(r.exchange_rate),
+      recurring_name: recurring?.name ?? null,
+      recurring_paid:
+        r.recurring_payment_id !== null &&
+        existing.some(
+          (e) =>
+            e.recurring_payment_id === r.recurring_payment_id &&
+            e.expense_date.slice(0, 7) === r.occurred_on.slice(0, 7)
+        ),
+      duplicate_of: match ? match.description || "un gasto registrado" : twin ? `${twin.title} (otro correo)` : null,
+    };
+  });
 }

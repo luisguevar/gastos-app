@@ -5,6 +5,7 @@ import { IconCheck, IconRotateClockwise } from "@tabler/icons-react";
 import { Iv2Modal } from "@/components/modal";
 import { ExpenseForm } from "@/components/expense-form";
 import { LoanForm } from "@/components/loan-form";
+import { ExpenseAmount } from "@/components/expense-amount";
 import { useConsumos } from "@/components/expenses/view";
 import { deleteExpense } from "@/app/actions/expenses";
 import { deleteLoan, setLoanPaid } from "@/app/actions/loans";
@@ -130,7 +131,7 @@ export function ConsumosList({
                     </button>
                   ) : null}
 
-                  <span className="vlt-xamt tnum">{formatCurrency(row.amount)}</span>
+                  <span className="vlt-xamt tnum"><ExpenseAmount amount={row.amount} currency={row.currency} originalAmount={row.original_amount} /></span>
                   </div>
 
                   <div className="vlt-xmenuwrap">
@@ -164,7 +165,9 @@ export function ConsumosList({
             tags={tags}
             people={people}
             defaults={{
-              amount: editing.amount,
+              amount: editing.original_amount ?? editing.amount,
+              currency: editing.currency,
+              exchangeRate: editing.exchange_rate,
               categoryId: editing.category_id,
               paymentTypeId: editing.payment_type_id,
               paymentAccountId: editing.payment_account_id,
@@ -185,7 +188,9 @@ export function ConsumosList({
             paymentAccounts={paymentAccounts}
             tags={tags}
             defaults={{
-              amount: editing.amount,
+              amount: editing.original_amount ?? editing.amount,
+              currency: editing.currency,
+              exchangeRate: editing.exchange_rate,
               categoryId: editing.category_id,
               paymentTypeId: editing.payment_type_id,
               paymentAccountId: editing.payment_account_id,
@@ -209,7 +214,7 @@ export function ConsumosList({
             <div className="vlt-preview">
               <div className="pv-top">
                 <b>{deleting.description || deleting.category_name}</b>
-                <b className="tnum">{formatCurrency(deleting.amount)}</b>
+                <b className="tnum"><ExpenseAmount amount={deleting.amount} currency={deleting.currency} originalAmount={deleting.original_amount} /></b>
               </div>
               <small>
                 {deleting.category_name} · {formatDate(deleting.expense_date)}

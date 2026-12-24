@@ -1,7 +1,7 @@
-import { IconShieldLock, IconHome, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat } from "@tabler/icons-react";
+import { IconShieldLock, IconHome, IconReceipt2, IconUsers, IconPigMoney, IconTag, IconSettings, IconCreditCard, IconLogout, IconCalendarRepeat, IconInbox } from "@tabler/icons-react";
 import { Nunito } from "next/font/google";
 import { createClient } from "@/lib/supabase/server";
-import { getCategories, getPaymentAccounts, getPaymentTypes, getPeople, getTags } from "@/lib/queries";
+import { getCategories, getPaymentAccounts, getPaymentTypes, getPeople, getPendingImportsCount, getTags } from "@/lib/queries";
 import { styles } from "@/app/home/styles";
 import { QuickNav } from "@/components/quick-add";
 import { OutsideClose } from "@/components/ui/outside-close";
@@ -13,10 +13,11 @@ const nunito = Nunito({
   variable: "--font-nunito",
 });
 
-export type NavKey = "inicio" | "consumos" | "cuentas" | "fijos" | "creditos" | "presupuestos" | "etiquetas" | "ajustes";
+export type NavKey = "inicio" | "porconfirmar" | "consumos" | "cuentas" | "fijos" | "creditos" | "presupuestos" | "etiquetas" | "ajustes";
 
 const RAIL: { key: NavKey; href: string; label: string; Icon: typeof IconHome; disabled?: boolean }[] = [
   { key: "inicio", href: "/home", label: "Inicio", Icon: IconHome },
+  { key: "porconfirmar", href: "/inbox", label: "Confirmar", Icon: IconInbox },
   { key: "consumos", href: "/expenses", label: "Consumos", Icon: IconReceipt2 },
   { key: "cuentas", href: "/accounts", label: "Cuentas", Icon: IconUsers },
   { key: "fijos", href: "/recurring", label: "Fijos", Icon: IconCalendarRepeat },
@@ -36,12 +37,13 @@ export async function Iv2Shell({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-  const [categories, paymentTypes, paymentAccounts, tags, people] = await Promise.all([
+  const [categories, paymentTypes, paymentAccounts, tags, people, pendingImports] = await Promise.all([
     getCategories(supabase, { activeOnly: true }),
     getPaymentTypes(supabase, { activeOnly: true }),
     getPaymentAccounts(supabase, { activeOnly: true }),
     getTags(supabase, { activeOnly: true }),
     getPeople(supabase, { activeOnly: true }),
+    getPendingImportsCount(supabase),
   ]);
 
   return (
@@ -63,6 +65,7 @@ export async function Iv2Shell({
           ) : (
             <a key={key} className={active === key ? "active" : undefined} href={href}>
               <Icon size={23} stroke={1.5} />
+              {key === "porconfirmar" && pendingImports > 0 ? <span className="vlt-xbadge vlt-xnavbadge">{pendingImports}</span> : null}
               <span className="lblx">{label}</span>
             </a>
           )
@@ -107,6 +110,7 @@ export async function Iv2Shell({
         paymentAccounts={paymentAccounts}
         tags={tags}
         people={people}
+        pendingImports={pendingImports}
       />
     </div>
   );

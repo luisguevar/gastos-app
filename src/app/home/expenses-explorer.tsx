@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { ExpenseAmount } from "@/components/expense-amount";
+import type { Currency } from "@/lib/money";
 import { iconByKey } from "@/lib/category-icons";
 import { money, toggle, DateRange, MultiSelect, ResetButton, SearchBox, type Opt } from "./filter-ui";
 
@@ -14,6 +16,8 @@ type Row = {
   categoryName: string;
   categoryIcon: string | null;
   amount: number;
+  currency: Currency;
+  originalAmount: number | null;
   isLoan: boolean;
   personName: string | null;
   paymentTypeId: string | null;
@@ -93,7 +97,7 @@ export function ConsumosExplorer({
                         {r.isLoan && r.personName ? ` · ${r.personName}` : ""}
                       </small>
                     </div>
-                    <div className="vlt-m tnum">{formatCurrency(r.amount)}</div>
+                    <div className="vlt-m tnum"><ExpenseAmount amount={r.amount} currency={r.currency} originalAmount={r.originalAmount} /></div>
                   </div>
                 );
               })}

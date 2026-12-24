@@ -5,15 +5,11 @@ import { useFormState, useFormStatus } from "react-dom";
 import { addLoan, updateLoan, type LoanFormState } from "@/app/actions/loans";
 import { CategoryChips, PaymentFields, TagChips, PersonChips } from "@/components/form-fields";
 import { todayInLima } from "@/lib/date";
-import { DateField } from "@/components/ui/date-field";
+import { MoneyHero, useMoney } from "@/components/money-hero";
+import type { Currency } from "@/lib/money";
 import type { Category, PaymentAccount, PaymentType, Person, Tag } from "@/lib/types";
 
 const initialState: LoanFormState = {};
-
-function isAmountInvalid(value: string): boolean {
-  const num = Number(value.replace(",", "."));
-  return value.trim() === "" || !Number.isFinite(num) || num <= 0;
-}
 
 function SubmitButton({ label, disabled }: { label: string; disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -25,7 +21,9 @@ function SubmitButton({ label, disabled }: { label: string; disabled: boolean })
 }
 
 export type LoanFormDefaults = {
-  amount: number;
+  amount: number | null;
+  currency: Currency;
+  exchangeRate: number | null;
   categoryId: string;
   paymentTypeId: string;
   paymentAccountId: string | null;
@@ -45,6 +43,7 @@ export function LoanForm({
   tags,
   people,
   defaults,
+  importId,
   onSuccess,
 }: {
   mode: "create" | "edit";
@@ -55,6 +54,7 @@ export function LoanForm({
   tags: Tag[];
   people: Person[];
   defaults?: LoanFormDefaults;
+  importId?: string;
   onSuccess?: () => void;
 }) {
   const action = mode === "edit" && loanId ? updateLoan.bind(null, loanId) : addLoan;
@@ -62,12 +62,8 @@ export function LoanForm({
   const formRef = useRef<HTMLFormElement>(null);
   const submittedRef = useRef(false);
 
-  const [amount, setAmount] = useState(defaults?.amount !== undefined ? String(defaults.amount) : "");
-  const [amountTouched, setAmountTouched] = useState(false);
+  const money = useMoney(defaults, defaults?.expenseDate ?? todayInLima());
   const [clientError, setClientError] = useState<string | null>(null);
-
-  const amountInvalid = isAmountInvalid(amount);
-  const amountErrorMessage = amountTouched && amountInvalid ? "El monto debe ser mayor a cero." : null;
 
   useEffect(() => {
     if (submittedRef.current && !state.error) {
@@ -81,9 +77,8 @@ export function LoanForm({
       ref={formRef}
       className="vlt-form"
       action={(formData) => {
-        setAmountTouched(true);
-        if (isAmountInvalid(amount)) {
-          setClientError("El monto debe ser mayor a cero.");
+        if (money.error) {
+          setClientError(money.error);
           return;
         }
         const expenseDate = String(formData.get("expense_date") ?? "");
@@ -94,33 +89,14 @@ export function LoanForm({
         setClientError(null);
         submittedRef.current = true;
         formAction(formData);
-        if (mode === "create") {
+        if (mode === "create" && !importId) {
           formRef.current?.reset();
-          setAmount("");
-          setAmountTouched(false);
+          money.reset();
         }
       }}
     >
-      <div className="vlt-xf-hero">
-        <span className="vlt-xf-hl">Monto</span>
-        <div className="vlt-xf-amt">
-          <span className="cur">S/</span>
-          <input
-            name="amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={() => setAmountTouched(true)}
-            placeholder="0.00"
-          />
-        </div>
-        <DateField name="expense_date" defaultValue={defaults?.expenseDate ?? todayInLima()} max={todayInLima()} />
-        {amountErrorMessage ? <span className="vlt-ferr" style={{ display: "block", marginTop: 8 }}>{amountErrorMessage}</span> : null}
-      </div>
+      {importId ? <input type="hidden" name="import_id" value={importId} /> : null}
+      <MoneyHero money={money} />
 
       <PersonChips allPeople={people} defaultId={defaults?.personId ?? null} />
 
@@ -158,7 +134,7 @@ export function LoanForm({
 
       <div className="vlt-xf-footer">
         {clientError ?? state.error ? <p className="vlt-ferr" style={{ margin: "0 0 8px" }}>{clientError ?? state.error}</p> : null}
-        <SubmitButton label={mode === "edit" ? "Guardar cambios" : "Registrar cuenta"} disabled={amountInvalid} />
+        <SubmitButton label={mode === "edit" ? "Guardar cambios" : "Registrar cuenta"} disabled={money.amountInvalid} />
       </div>
     </form>
   );

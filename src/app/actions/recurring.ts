@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { todayInLima } from "@/lib/date";
+import { toMoneyColumns, type Currency } from "@/lib/money";
 import { getRecurringPayments, type RecurringPayment } from "@/lib/queries";
 
 export type RecurringFormState = { error?: string };
@@ -78,12 +79,13 @@ export async function deleteRecurring(id: string): Promise<void> {
 
 export async function payRecurring(
   id: string,
-  values: { amount: number; expenseDate: string; paymentTypeId: string; paymentAccountId: string | null; description: string | null }
+  values: { amount: number; currency: Currency; exchangeRate: number | null; expenseDate: string; paymentTypeId: string; paymentAccountId: string | null; description: string | null }
 ): Promise<{ error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  if (!Number.isFinite(values.amount) || values.amount <= 0) return { error: "El monto debe ser mayor a cero." };
+  const money = toMoneyColumns(values.amount, values.currency, values.exchangeRate);
+  if ("error" in money) return money;
   if (!values.paymentTypeId) return { error: "Selecciona un medio de pago." };
   if (!values.expenseDate || values.expenseDate > todayInLima()) return { error: "La fecha no puede ser futura." };
 
@@ -92,7 +94,7 @@ export async function payRecurring(
 
   const { error } = await supabase.from("expenses").insert({
     user_id: user.id,
-    amount: values.amount,
+    ...money,
     category_id: (rec as { category_id: string }).category_id,
     payment_type_id: values.paymentTypeId,
     payment_account_id: values.paymentAccountId,

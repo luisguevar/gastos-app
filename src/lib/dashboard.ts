@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { getCategories, getExpenses, getExpensesPage, getMonthBudget, getRecurringPayments } from "@/lib/queries";
+import { getCategories, getExpenses, getExpensesPage, getMonthBudget, getPendingImportsCount, getRecurringPayments } from "@/lib/queries";
 import {
   currentYearInLima,
   dayOfMonth,
@@ -91,7 +91,7 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
 
   const tipoFilter = { isLoan: tipo === "cuentas" };
 
-  const [rangeRows, prevMonthAll, yearAll, activeCategories, listed, monthBudget, pendingLoans, recurringItems] =
+  const [rangeRows, prevMonthAll, yearAll, activeCategories, listed, monthBudget, pendingLoans, recurringItems, pendingImports] =
     await Promise.all([
       getExpenses(supabase, { dateFrom: from, dateTo: to }),
       getExpenses(supabase, { dateFrom: prevFrom, dateTo: prevTo }),
@@ -101,10 +101,18 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
       getMonthBudget(supabase, monthFrom),
       getExpenses(supabase, { isLoan: true, paid: false }),
       getRecurringPayments(supabase, monthFrom, monthEnd(0)),
+      getPendingImportsCount(supabase),
     ]);
 
   const heroTotal = sum(rangeRows, isType);
   const heroLabel = `${tipo === "cuentas" ? "Prestado" : "Consumo"} ${periodoLargo}`;
+
+  const usdRows = rangeRows.filter((e) => isType(e) && e.currency === "USD");
+  const usd = {
+    total: usdRows.reduce((s, e) => s + (e.original_amount ?? 0), 0),
+    soles: sum(usdRows),
+    count: usdRows.length,
+  };
 
   let deltaTotal: number | null = null;
   if (rango === "mes") {
@@ -213,14 +221,14 @@ export async function computeDashboard(params: DashboardParams): Promise<Dashboa
 
   return {
     tipo, rango, desde, hasta, today, chipLabel, conceptLabel,
-    heroLabel, heroTotal, deltaTotal, metaTotal,
+    heroLabel, heroTotal, usd, deltaTotal, metaTotal,
     donaItems, donaTotal,
     budgetTotal, monthPersonalSpend, pctUsed, budgetRowsAll, budgetMonth: monthFrom, recurring,
     year, mesIdx, byMonth, maxMonth,
     payTop, payTotal, payMax,
     estPend, estPaid, estTotal, estMax,
     porCobrar, personasCount, allDebtors,
-    from, to,
+    from, to, pendingImports,
     listed: { expenses: listed.expenses, total: listed.total },
   };
 }
@@ -272,6 +280,8 @@ export async function computeModalData(): Promise<ModalData> {
     categoryName: e.category_name,
     categoryIcon: e.category_icon,
     amount: e.amount,
+    currency: e.currency,
+    originalAmount: e.original_amount,
     isLoan: e.is_loan,
     personName: e.loan_person_name,
     paymentTypeId: e.payment_type_id,

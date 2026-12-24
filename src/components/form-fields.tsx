@@ -7,7 +7,7 @@ import { paymentTypeRequiresAccount } from "@/lib/payment-icons";
 import { createTagInline, createPersonInline } from "@/app/actions/catalogs";
 import type { Category, PaymentAccount, PaymentType, Person, Tag } from "@/lib/types";
 
-export function CategoryChips({ categories, defaultId }: { categories: Category[]; defaultId?: string }) {
+export function CategoryChips({ categories, defaultId, onChange }: { categories: Category[]; defaultId?: string; onChange?: (id: string) => void }) {
   const [sel, setSel] = useState(defaultId ?? "");
   return (
     <div className="vlt-fld">
@@ -17,7 +17,7 @@ export function CategoryChips({ categories, defaultId }: { categories: Category[
           const Icon = iconByKey(c.icon);
           const on = sel === c.id;
           return (
-            <button type="button" key={c.id} className={`vlt-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => setSel(c.id)}>
+            <button type="button" key={c.id} className={`vlt-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => { setSel(c.id); onChange?.(c.id); }}>
               <span className="ic"><Icon size={15} stroke={1.9} /></span>
               {c.name}
             </button>

@@ -187,6 +187,16 @@ export async function renamePaymentAccount(id: string, name: string) {
   return renameCatalogItem("payment_accounts", id, name);
 }
 
+export async function setPaymentAccountLast4(id: string, value: string): Promise<CatalogActionState> {
+  const last4 = value.trim();
+  if (last4 && !/^\d{4}$/.test(last4)) return { error: "Deben ser 4 dígitos." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("payment_accounts").update({ last4: last4 || null }).eq("id", id);
+  if (error) return { error: "No se pudo guardar. Intenta de nuevo." };
+  revalidatePath("/settings");
+  return {};
+}
+
 /** Crea una etiqueta desde el selector inline del formulario y la devuelve ya
  * creada, para agregarla a la selección sin recargar. */
 export async function createTagInline(

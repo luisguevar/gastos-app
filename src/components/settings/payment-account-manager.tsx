@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { createPaymentAccount, renamePaymentAccount, setPaymentAccountActive, type CatalogActionState } from "@/app/actions/catalogs";
+import { createPaymentAccount, renamePaymentAccount, setPaymentAccountActive, setPaymentAccountLast4, type CatalogActionState } from "@/app/actions/catalogs";
 import { NameEditor } from "@/components/settings/name-editor";
 import type { PaymentAccount, PaymentType } from "@/lib/types";
 
@@ -39,6 +39,7 @@ export function PaymentAccountManager({ items, paymentTypes }: { items: PaymentA
               <div className="vlt-mcol">
                 <NameEditor id={item.id} name={item.name} activa={item.activa} renameAction={renamePaymentAccount} />
                 <span className="sub">{typeName(item.payment_type_id)}</span>
+                <span className="sub vlt-xlast4">Termina en <NameEditor id={item.id} name={item.last4 ?? ""} emptyLabel="sin definir" activa={item.activa} renameAction={setPaymentAccountLast4} /></span>
               </div>
               <button type="button" className={`vlt-togglebtn ${item.activa ? "active" : "inactive"}`} disabled={isPending} onClick={() => start(() => setPaymentAccountActive(item.id, !item.activa))}>
                 {item.activa ? "Desactivar" : "Reactivar"}

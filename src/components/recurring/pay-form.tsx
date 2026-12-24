@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { DateField } from "@/components/ui/date-field";
+import { MoneyHero, useMoney } from "@/components/money-hero";
 import { PaymentFields } from "@/components/form-fields";
 import { payRecurring } from "@/app/actions/recurring";
+import { parseDecimal } from "@/lib/money";
 import type { PaymentType, PaymentAccount } from "@/lib/types";
 import type { RecurringPayment } from "@/lib/queries";
 
@@ -22,7 +23,7 @@ export function PayForm({
   maxDate: string;
   onSuccess: () => void;
 }) {
-  const [amount, setAmount] = useState(recurring.amount > 0 ? String(recurring.amount) : "");
+  const money = useMoney({ amount: recurring.amount }, defaultDate);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -31,10 +32,13 @@ export function PayForm({
     const paymentAccountId = String(formData.get("payment_account_id") ?? "") || null;
     const expenseDate = String(formData.get("expense_date") ?? "");
     const description = String(formData.get("description") ?? "").trim() || null;
-    const amt = Number(amount.replace(",", "."));
+    if (money.error) {
+      setError(money.error);
+      return;
+    }
     setError(null);
     start(async () => {
-      const r = await payRecurring(recurring.id, { amount: amt, expenseDate, paymentTypeId, paymentAccountId, description });
+      const r = await payRecurring(recurring.id, { amount: parseDecimal(money.amount), currency: money.currency, exchangeRate: money.currency === "USD" ? parseDecimal(money.rate) : null, expenseDate, paymentTypeId, paymentAccountId, description });
       if (r.error) {
         setError(r.error);
         return;
@@ -45,14 +49,7 @@ export function PayForm({
 
   return (
     <form className="vlt-form" action={submit}>
-      <div className="vlt-xf-hero">
-        <span className="vlt-xf-hl">Monto</span>
-        <div className="vlt-xf-amt">
-          <span className="cur">S/</span>
-          <input name="amount" type="number" inputMode="decimal" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required />
-        </div>
-        <DateField name="expense_date" defaultValue={defaultDate} max={maxDate} />
-      </div>
+      <MoneyHero money={money} maxDate={maxDate} />
 
       <PaymentFields paymentTypes={paymentTypes} paymentAccounts={paymentAccounts} defaultTypeId={recurring.paymentTypeId ?? undefined} defaultAccountId={recurring.paymentAccountId} />
 
